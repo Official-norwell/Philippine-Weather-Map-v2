@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="tl" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>**Modernong PH Weather Radar (May Gabay)**</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* Modern Font */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        /* CSS Variables for Theming */
+        :root {
+            --primary-color: #007aff;
+            --secondary-color: #34c759;
+            --accent-color: #ff9500;
+            --bg-color: #f2f2f7;
+            --card-bg-color: #ffffff;
+            --text-color: #1d1d1f;
+            --text-secondary-color: #6e6e73;
+            --border-color: #d1d1d6;
+            --shadow-color: rgba(0, 0, 0, 0.08);
+            --shadow-hover-color: rgba(0, 0, 0, 0.12);
+            --border-radius: 16px;
+            --transition-speed: 0.3s;
+            --card-bg-color-rgb: 255,255,255;
+        }
+
+        [data-theme="dark"] {
+            --primary-color: #0a84ff;
+            --secondary-color: #30d158;
+            --accent-color: #ff9f0a;
+            --bg-color: #121212;
+            --card-bg-color: #1e1e1e;
+            --text-color: #f5f5f7;
+            --text-secondary-color: #8e8e93;
+            --border-color: #3a3a3c;
+            --shadow-color: rgba(0, 0, 0, 0.2);
+            --shadow-hover-color: rgba(0, 0, 0, 0.3);
+            --card-bg-color-rgb: 30,30,30;
+        }
+
+        /* Base Styles */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: background-color var(--transition-speed) ease, color var(--transition-speed) ease;
+            font-size: 16px; /* Base font size */
+        }
+        
+        body.landscape-mode { min-width: 1200px; overflow-x: auto; }
+        body.large-text {
+            font-size: 20px; /* Increase base font size by ~25% */
+        }
+        body.large-text h1 { font-size: 2rem; }
+        body.large-text h2 { font-size: 1.8rem; }
+        body.large-text p, body.large-text span, body.large-text a { font-size: 1.1rem; }
+        body.high-contrast {
+            --text-color: #000000;
+            --text-secondary-color: #000000;
+            --bg-color: #ffffff;
+            --card-bg-color: #ffffff;
+            --border-color: #000000;
+            --primary-color: #0000ff;
+            --secondary-color: #008000;
+            --accent-color: #ff4500;
+            --card-bg-color-rgb: 255,255,255;
+        }
+        body.high-contrast[data-theme="dark"] {
+            --text-color: #ffffff;
+            --text-secondary-color: #ffffff;
+            --bg-color: #000000;
+            --card-bg-color: #000000;
+            --border-color: #ffffff;
+            --card-bg-color-rgb: 0,0,0;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+        /* Header, Main, Footer, etc. */
+        header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 2rem; border-bottom: 1px solid var(--border-color); margin-bottom: 2rem; }
+        .logo { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: var(--primary-color); }
+        .logo i { font-size: 2rem; }
+        .logo h1 { font-size: 1.5rem; font-weight: 700; }
+        .header-info { text-align: right; display: flex; align-items: center; gap: 0.5rem; }
+        #current-date { font-size: 0.9rem; color: var(--text-secondary-color); font-weight: 500; }
+        .live-dot { width: 8px; height: 8px; background-color: red; border-radius: 50%; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+        .weather-card { background-color: var(--card-bg-color); border-radius: var(--border-radius); box-shadow: 0 4px 12px var(--shadow-color); overflow: hidden; margin-bottom: 2.5rem; transition: background-color var(--transition-speed) ease, box-shadow var(--transition-speed) ease; }
+        .radar-container { width: 100%; height: 65vh; min-height: 500px; position: relative; }
+        .radar-container iframe { width: 100%; height: 100%; border: none; }
+        .tips-section h2 { display: flex; align-items: center; gap: 0.75rem; font-size: 1.5rem; color: var(--primary-color); margin-bottom: 1.5rem; }
+        .tip-card { background-color: var(--card-bg-color); padding: 1.5rem; border-radius: var(--border-radius); border-left: 4px solid var(--secondary-color); box-shadow: 0 2px 8px var(--shadow-color); transition: transform var(--transition-speed) ease, box-shadow var(--transition-speed) ease; }
+        .tip-card:hover { transform: translateY(-5px); box-shadow: 0 6px 16px var(--shadow-hover-color); }
+        .tip-card p { color: var(--text-secondary-color); line-height: 1.6; }
+        .footer { margin-top: 3rem; padding-top: 2rem; text-align: center; color: var(--text-secondary-color); font-size: 0.9rem; border-top: 1px solid var(--border-color); }
+        .footer strong { color: var(--primary-color); font-weight: 600; }
+
+        /* Floating Accessibility Widget */
+        #accessibility-widget { position: fixed; bottom: 20px; right: 20px; z-index: 1000; }
+        .accessibility-button { width: 56px; height: 56px; background-color: var(--primary-color); color: white; border-radius: 50%; border: none; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; box-shadow: 0 4px 15px rgba(0, 122, 255, 0.4); transition: transform 0.2s ease, background-color 0.2s ease; cursor: grab; }
+        .accessibility-button:active { cursor: grabbing; }
+        .accessibility-button:hover { transform: scale(1.1); }
+        .accessibility-menu { position: absolute; bottom: 70px; right: 0; width: 260px; background-color: var(--card-bg-color); border-radius: var(--border-radius); box-shadow: 0 8px 25px var(--shadow-hover-color); padding: 1rem; visibility: hidden; opacity: 0; transform: translateY(10px); transition: all var(--transition-speed) ease; }
+        .accessibility-menu.show { visibility: visible; opacity: 1; transform: translateY(0); }
+        .menu-header { font-size: 1rem; font-weight: 600; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border-color); }
+        .option { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; }
+        .option-label { display: flex; align-items: center; gap: 0.75rem; font-size: 0.9rem; font-weight: 500; }
+        .option-label i { width: 20px; text-align: center; color: var(--text-secondary-color); }
+        .switch { position: relative; display: inline-block; width: 50px; height: 28px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: var(--transition-speed); border-radius: 28px; }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 4px; bottom: 4px; background-color: white; transition: var(--transition-speed); border-radius: 50%; }
+        input:checked + .slider { background-color: var(--primary-color); }
+        input:checked + .slider:before { transform: translateX(22px); }
+
+        /* --- NEW: Styles for the link option in the menu --- */
+        .option-link {
+            text-decoration: none;
+            color: inherit; /* Use the default text color from the theme */
+            display: block;
+            width: 100%;
+        }
+        .option-link:hover .option-label,
+        .option-link:hover .option-label i {
+            color: var(--primary-color); /* Highlight on hover for better UX */
+        }
+        /* --- END NEW STYLES --- */
+
+        /* ZOOM INSTRUCTION OVERLAY */
+        #zoom-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background-color: rgba(0, 0, 0, 0.7); z-index: 9999; display: none;
+            align-items: center; justify-content: center; padding: 1rem;
+        }
+        #zoom-overlay.show { display: flex; }
+        .zoom-message-box {
+            background-color: var(--card-bg-color); color: var(--text-color); padding: 2rem;
+            border-radius: var(--border-radius); text-align: center; max-width: 400px;
+            box-shadow: 0 10px 30px var(--shadow-hover-color);
+        }
+        .zoom-message-box i { font-size: 2.5rem; color: var(--primary-color); margin-bottom: 1rem; }
+        .zoom-message-box p { font-size: 1rem; line-height: 1.6; margin-bottom: 1.5rem; color: var(--text-secondary-color); }
+        #dismiss-zoom-message {
+            background-color: var(--primary-color); color: white; border: none;
+            padding: 12px 24px; font-size: 1rem; font-weight: 600;
+            border-radius: 10px; cursor: pointer; transition: background-color 0.2s;
+        }
+        #dismiss-zoom-message:hover { background-color: #0056b3; }
+
+        /* Help Links */
+        .help-section {
+            margin-bottom: 2.5rem;
+        }
+        .help-links {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem; /* Added margin to separate the main buttons from the new button */
+        }
+        .help-link {
+            color: var(--primary-color);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1rem;
+            padding: 0.75rem 1.5rem;
+            border: 2px solid var(--primary-color);
+            border-radius: var(--border-radius);
+            transition: background-color var(--transition-speed), color var(--transition-speed);
+            text-decoration: none; /* Ensure consistency with anchor styling */
+        }
+        .help-link:hover {
+            background-color: var(--primary-color);
+            color: var(--card-bg-color);
+        }
+
+        /* NEW: Weather Search Button Styling (Outside the Links Modal) */
+        .weather-search-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 1.5rem;
+        }
+        .weather-search-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            text-decoration: none;
+            font-size: 1.1rem;
+            font-weight: 600;
+            padding: 12px 30px;
+            border-radius: var(--border-radius);
+            position: relative;
+            overflow: hidden;
+            z-index: 1; /* Keep text on top */
+            color: var(--card-bg-color) !important; /* Text color */
+            border: none;
+            cursor: pointer;
+            width: auto; /* Allow button to size based on content */
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); /* Subtle lift */
+        }
+
+        .weather-search-btn i {
+            font-size: 1.2rem;
+            color: var(--card-bg-color);
+        }
+
+        /* The Animated Gradient Effect (The "Gemini" Colors) */
+        .weather-search-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 300%;
+            height: 100%;
+            /* Gemini-inspired colors: Blue, Green, Yellow, Red */
+            background: linear-gradient(90deg, 
+                #4285F4 0%, /* Blue */
+                #34A853 25%, /* Green */
+                #FBBC05 50%, /* Yellow */
+                #EA4335 75%, /* Red */
+                #4285F4 100% /* Blue repeat for smooth loop */
+            );
+            background-size: 300% 100%; /* Stretch gradient horizontally */
+            animation: geminiFlow 8s linear infinite;
+            z-index: -1; /* Place behind text */
+            transition: opacity 0.3s ease;
+        }
+
+        /* Hover effect to make the colors brighter/faster */
+        .weather-search-btn:hover::before {
+            animation-duration: 6s;
+            opacity: 1;
+        }
+
+        /* Keyframe for the flowing effect */
+        @keyframes geminiFlow {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 100% 50%; }
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1001;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.5);
+            padding-top: 60px;
+        }
+        .modal-content {
+            background-color: rgba(var(--card-bg-color-rgb), 0.8);
+            backdrop-filter: blur(10px);
+            margin: 5% auto 15% auto;
+            padding: 2rem;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 12px var(--shadow-color);
+            width: 90%;
+            max-width: 800px;
+            position: relative;
+        }
+        .close {
+            position: absolute;
+            right: 1.5rem;
+            top: 1rem;
+            color: var(--text-secondary-color);
+            font-size: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color var(--transition-speed);
+        }
+        .close:hover {
+            color: var(--text-color);
+        }
+        .modal h2 {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            color: var(--primary-color);
+        }
+        .links-list {
+            list-style: none;
+        }
+        .links-list li {
+            margin-bottom: 1rem;
+        }
+        .links-list a {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .links-list a:hover {
+            text-decoration: underline;
+        }
+        .links-list a i {
+            width: 20px;
+            text-align: center;
+            color: var(--text-secondary-color);
+        }
+        /* Small bold text for content */
+        .guide-content {
+            background-color: var(--card-bg-color);
+            padding: 1.5rem;
+            border-radius: var(--border-radius);
+            box-shadow: 0 2px 8px var(--shadow-color);
+        }
+        .guide-content p {
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: var(--text-secondary-color);
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+        .guide-content p:last-child {
+            margin-bottom: 0;
+        }
+        
+        /* NEW: Category Banner Styles */
+        .category-banner {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            background-color: var(--card-bg-color);
+            border-radius: var(--border-radius);
+            box-shadow: 0 2px 8px var(--shadow-color);
+            margin-bottom: 1.5rem;
+            padding: 0.75rem 0;
+        }
+        .category-item {
+            text-align: center;
+            cursor: pointer;
+            padding: 0.5rem 0.5rem;
+            flex-grow: 1;
+            transition: color var(--transition-speed);
+            color: var(--text-secondary-color);
+            position: relative;
+        }
+        .category-item:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 15%;
+            height: 70%;
+            width: 1px;
+            background-color: var(--border-color);
+        }
+        .category-item i {
+            font-size: 1.5rem;
+            margin-bottom: 0.25rem;
+            display: block;
+        }
+        .category-item span {
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        .category-item.active {
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+        .category-item:hover {
+            color: var(--primary-color);
+        }
+
+        /* NEW: Info Section Styles */
+        .info-section {
+            margin-top: 3rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border-color);
+        }
+        .info-section h2 {
+            font-size: 1.5rem;
+            color: var(--primary-color);
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid var(--primary-color);
+            display: inline-block;
+            padding-bottom: 0.5rem;
+        }
+        .info-card-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        .info-card {
+            background-color: var(--card-bg-color);
+            padding: 1.5rem;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 12px var(--shadow-color);
+        }
+        .info-card h3 {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            color: var(--text-color);
+        }
+        .color-code-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        .color-code-swatch {
+            width: 20px;
+            height: 20px;
+            margin-right: 10px;
+            border-radius: 4px;
+        }
+        .warning-level {
+            margin-bottom: 1rem;
+            padding-left: 1rem;
+            border-left: 3px solid var(--accent-color);
+        }
+        .warning-level.red { border-left-color: #ff3b30; }
+        .warning-level.orange { border-left-color: #ff9500; }
+        .warning-level.yellow { border-left-color: #ffcc00; }
+        .warning-level h4 {
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+        .warning-level p {
+            font-size: 0.9rem;
+            color: var(--text-secondary-color);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container { padding: 1.5rem 1rem; }
+            header { flex-direction: column; align-items: flex-start; gap: 1rem; }
+            .header-info { width: 100%; text-align: left; }
+            .radar-container { height: 50vh; min-height: 400px; }
+            .category-banner { flex-wrap: wrap; }
+            .category-item { flex-basis: 50%; padding: 0.75rem 0; }
+            .category-item:nth-child(2)::after { content: none; } /* Remove vertical line on smaller screen */
+            .category-item:not(:nth-child(2)):not(:last-child)::after { content: ''; } 
+            .info-card-container { gap: 1rem; }
+            .info-card { padding: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header><a href="#" class="logo"><i class="fa-solid fa-cloud-sun-rain"></i><h1>PH Weather Radar</h1></a><div class="header-info"><div id="current-date">Petsa Ngayon</div><span class="live-dot"></span></div></header>
+        <main>
+            <div class="category-banner" id="categoryBanner">
+                <div class="category-item active" data-overlay="rain"><i class="fa-solid fa-cloud-showers-heavy"></i><span>Ulan</span></div>
+                <div class="category-item" data-overlay="clouds"><i class="fa-solid fa-cloud"></i><span>Ulap</span></div>
+                <div class="category-item" data-overlay="wind"><i class="fa-solid fa-wind"></i><span>Hangin</span></div>
+                <div class="category-item" data-overlay="temp"><i class="fa-solid fa-temperature-three-quarters"></i><span>Temperatura</span></div>
+            </div>
+
+            <div class="weather-card">
+                <div class="radar-container">
+                    <iframe id="windy-iframe" src="https://embed.windy.com/embed.html?type=map&location=coordinates&metricRain=mm&metricTemp=°C&metricWind=km/h&zoom=5&overlay=wind&product=ecmwf&level=surface&lat=12.983&lon=123.618&detailLat=16.826&detailLon=121.663&detail=true&pressure=true&message=true" frameborder="0"></iframe>
+                </div>
+            </div>
+            
+            <section class="help-section">
+                <div class="help-links">
+                    <span class="help-link" id="how-to-use-btn">Paano Gamitin ang Radar?</span>
+                    <span class="help-link" id="additional-links-btn">Iba pang Importanteng Links</span>
+                </div>
+
+                <div class="weather-search-container">
+                    <a href="https://official-norwell.github.io/Weather-Search/WeatherSearch.html" target="_blank" rel="noopener noreferrer" class="weather-search-btn">
+                        <i class="fa-solid fa-magnifying-glass"></i> Weather Search
+                    </a>
+                </div>
+                </section>
+
+            <section class="info-section">
+                <div class="info-card-container">
+                    <div class="info-card">
+                        <h2><i class="fa-solid fa-circle-info"></i> Radar Color Code (Lakas ng Ulan)</h2>
+                        <div class="color-code-grid">
+                            <div class="color-code-item"><span class="color-code-swatch" style="background-color: #31a354;"></span>Mahinang Ulan (Below 2 mm/h)</div>
+                            <div class="color-code-item"><span class="color-code-swatch" style="background-color: #74c476;"></span>Katamtamang Ulan (2 - 7.5 mm/h)</div>
+                            <div class="color-code-item"><span class="color-code-swatch" style="background-color: #c7e9c0;"></span>Malakas na Ulan (7.5 - 15 mm/h)</div>
+                            <div class="color-code-item"><span class="color-code-swatch" style="background-color: #fee391;"></span>Grabe/Matinding Ulan (15 - 30 mm/h)</div>
+                            <div class="color-code-item"><span class="color-code-swatch" style="background-color: #fec44f;"></span>Buhos/Lakas na Ulan (30 - 60 mm/h)</div>
+                            <div class="color-code-item"><span class="color-code-swatch" style="background-color: #d95f0e;"></span>Sobra/Delikadong Ulan (Above 60 mm/h)</div>
+                        </div>
+                        <p style="margin-top: 1rem; font-size: 0.85rem; color: var(--text-secondary-color);">*Note: Nag-iiba ang shade ng kulay, pero pareho ang pagtaas ng lakas ng ulan.</p>
+                    </div>
+
+                    <div class="info-card">
+                        <h2><i class="fa-solid fa-umbrella"></i> PAGASA Babala sa Ulan/Baha</h2>
+                        <div class="warning-level red">
+                            <h4>Red Rainfall Warning</h4>
+                            <p><strong>Buhos/Lakas na Ulan:</strong> More than 30 mm rainfall is expected in one hour OR more than 60 mm in three hours. **Asahan ang Malaking Baha.** Evacuation na ang payo.</p>
+                        </div>
+                        <div class="warning-level orange">
+                            <h4>Orange Rainfall Warning</h4>
+                            <p><strong>Grabe/Matinding Ulan:</strong> 15 mm to 30 mm rainfall is expected in one hour. **Nanganganib ang Baha.** Mag-alert para sa posibleng evacuation.</p>
+                        </div>
+                        <div class="warning-level yellow">
+                            <h4>Yellow Rainfall Warning</h4>
+                            <p><strong>Malakas na Ulan:</strong> 7.5 mm to 15 mm rainfall is expected in one hour. **Posibleng Baha** sa mabababang lugar. Mag-monitor sa panahon.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+        <footer class="footer"><p>Real-time weather data para sa Pilipinas.</p><p>Data mula sa Windy.com / Site ni <strong>norwell</strong></p></footer>
+    </div>
+
+    <div id="accessibility-widget">
+        <div class="accessibility-menu" id="accessibilityMenu">
+            <div class="menu-header">Display at Accessibility</div>
+            <div class="option"><span class="option-label"><i class="fa-solid fa-moon"></i> Dark Mode</span><label class="switch"><input type="checkbox" id="darkModeToggle"><span class="slider"></span></label></div>
+            <div class="option"><span class="option-label"><i class="fa-solid fa-desktop"></i> Maluwag na View</span><label class="switch"><input type="checkbox" id="landscapeModeToggle"><span class="slider"></span></label></div>
+            <div class="option"><span class="option-label"><i class="fa-solid fa-text-height"></i> Malaking Text</span><label class="switch"><input type="checkbox" id="largeTextToggle"><span class="slider"></span></label></div>
+            <div class="option"><span class="option-label"><i class="fa-solid fa-eye"></i> High Contrast</span><label class="switch"><input type="checkbox" id="highContrastToggle"><span class="slider"></span></label></div>
+            <div class="option"><span class="option-label"><i class="fa-solid fa-expand"></i> Full Screen Radar</span><label class="switch"><input type="checkbox" id="fullScreenRadarToggle"><span class="slider"></span></label></div>
+            <div class="option">
+                <a href="https://official-norwell.github.io/Satellite/Satellite.html" target="_blank" rel="noopener noreferrer" class="option-link">
+                    <span class="option-label">
+                        <i class="fa-solid fa-satellite"></i> Satellite Tracker
+                    </span>
+                </a>
+            </div>
+        </div>
+        <button class="accessibility-button" id="accessibilityButton" aria-label="Accessibility Menu"><i class="fa-solid fa-universal-access"></i></button>
+    </div>
+
+    <div id="zoom-overlay">
+        <div class="zoom-message-box">
+            <i class="fa-solid fa-mobile-screen"></i>
+            <p>Para sa best experience sa Maluwag na View, i-pinch to zoom out ang screen para mag-fit ang content.</p>
+            <button id="dismiss-zoom-message">Nakuha Ko</button>
+        </div>
+    </div>
+
+    <div id="how-to-modal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Paano Gamitin ang Radar na Ito</h2>
+            <div class="guide-content">
+                <p>Mag-zoom in at mag-tap sa mapa para makita ang eksaktong weather data sa iyong lugar.</p>
+                <p>Palitan ang map layers (Ulan, Ulap, Temperatura) gamit ang menu sa top-right ng mapa.</p>
+                <p>Tingnan ang ilalim ng mapa para sa detalyadong weekly forecast sa pinili mong lugar.</p>
+                <p>Tingnan ang sunrise, sunset, at iba pang impormasyon sa "About Location" section.</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="additional-links-modal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Additional Weather Sources</h2>
+            <ul class="links-list">
+                <li><a href="https://www.pagasa.dost.gov.ph/" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-up-right-from-square"></i> PAGASA Official Website</a></li>
+                <li><a href="https://www.pagasa.dost.gov.ph/radar" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-up-right-from-square"></i> PAGASA Radar</a></li>
+                <li><a href="https://www.pagasa.dost.gov.ph/weather" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-up-right-from-square"></i> PAGASA Weather Forecast</a></li>
+                <li><a href="https://www.accuweather.com/en/ph/national/weather-radar" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-up-right-from-square"></i> AccuWeather Philippines Radar</a></li>
+                <li><a href="https://www.panahon.gov.ph/" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-up-right-from-square"></i> PANAHON.PH (DOST-PAGASA)</a></li>
+                <li><a href="https://cyclonicwx.com/" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-up-right-from-square"></i> Cyclonic Wx (Tropical Cyclone Tracking)</a></li>
+                <li><a href="https://deepmind.google.com/science/weatherlab" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-up-right-from-square"></i> Google DeepMind Weather Lab (A.I experimental model)</a></li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- Elements ---
+            const dateEl = document.getElementById('current-date');
+            const accessibilityWidget = document.getElementById('accessibility-widget');
+            const accessibilityButton = document.getElementById('accessibilityButton');
+            const accessibilityMenu = document.getElementById('accessibilityMenu');
+            const darkModeToggle = document.getElementById('darkModeToggle');
+            const landscapeModeToggle = document.getElementById('landscapeModeToggle');
+            const largeTextToggle = document.getElementById('largeTextToggle');
+            const highContrastToggle = document.getElementById('highContrastToggle');
+            const fullScreenRadarToggle = document.getElementById('fullScreenRadarToggle');
+            const htmlEl = document.documentElement;
+            const bodyEl = document.body;
+            const radarContainer = document.querySelector('.radar-container');
+            const windyIframe = document.getElementById('windy-iframe');
+            const zoomOverlay = document.getElementById('zoom-overlay');
+            const dismissZoomMessageBtn = document.getElementById('dismiss-zoom-message');
+            const categoryItems = document.querySelectorAll('.category-item');
+
+            // --- Function to update the Windy iframe source ---
+            const updateWindyOverlay = (overlay) => {
+                const currentSrc = windyIframe.src;
+                // Construct the base URL parts before the overlay parameter
+                const basePart = currentSrc.substring(0, currentSrc.indexOf('overlay='));
+                // Append the new overlay and the rest of the parameters (if any)
+                // This assumes 'overlay=' is always followed by the overlay value and then '&' or end of string
+                let newSrc = basePart + 'overlay=' + overlay;
+
+                // Check for and append the rest of the parameters to ensure they are kept
+                const remainingPartIndex = currentSrc.indexOf('&product=');
+                if (remainingPartIndex !== -1) {
+                    newSrc += currentSrc.substring(remainingPartIndex);
+                } else {
+                    // Fallback to appending default parameters if they were missing or changed
+                    newSrc += '&product=ecmwf&level=surface&lat=12.983&lon=123.618&detailLat=16.826&detailLon=121.663&detail=true&pressure=true&message=true';
+                }
+                
+                windyIframe.src = newSrc;
+            };
+
+            // --- Category Banner Click Handler ---
+            categoryItems.forEach(item => {
+                item.addEventListener('click', function() {
+                    // 1. Update active class
+                    categoryItems.forEach(i => i.classList.remove('active'));
+                    this.classList.add('active');
+
+                    // 2. Get the new overlay from data-overlay attribute
+                    const newOverlay = this.getAttribute('data-overlay');
+
+                    // 3. Update the iframe src
+                    updateWindyOverlay(newOverlay);
+                });
+            });
+
+            // --- Display current date ---
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            dateEl.textContent = new Date().toLocaleDateString('en-US', options);
+
+            // --- Zoom Overlay Logic ---
+            const showZoomOverlay = () => zoomOverlay.classList.add('show');
+            const hideZoomOverlay = () => zoomOverlay.classList.remove('show');
+            
+            dismissZoomMessageBtn.addEventListener('click', hideZoomOverlay);
+            zoomOverlay.addEventListener('click', (e) => {
+                if (e.target === zoomOverlay) {
+                    hideZoomOverlay();
+                }
+            });
+
+            // --- Accessibility Menu Logic ---
+            let wasDragged = false;
+            accessibilityButton.addEventListener('click', (e) => {
+                if (wasDragged) { e.preventDefault(); e.stopPropagation(); return; }
+                e.stopPropagation();
+                accessibilityMenu.classList.toggle('show');
+            });
+            window.addEventListener('click', (e) => {
+                if (!accessibilityMenu.contains(e.target) && !accessibilityButton.contains(e.target)) {
+                    accessibilityMenu.classList.remove('show');
+                }
+            });
+
+            // --- Dark Mode Logic ---
+            const applyTheme = (theme) => {
+                htmlEl.setAttribute('data-theme', theme);
+                localStorage.setItem('theme', theme);
+                darkModeToggle.checked = (theme === 'dark');
+            };
+            darkModeToggle.addEventListener('change', () => applyTheme(darkModeToggle.checked ? 'dark' : 'light'));
+            const savedTheme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            applyTheme(savedTheme);
+            
+            // --- Landscape Mode Logic ---
+            const applyLandscapeMode = (isLandscape) => {
+                bodyEl.classList.toggle('landscape-mode', isLandscape);
+                localStorage.setItem('landscapeMode', isLandscape.toString());
+                landscapeModeToggle.checked = isLandscape;
+                resetWidgetPosition();
+                if (!isLandscape) {
+                    hideZoomOverlay();
+                }
+            };
+            landscapeModeToggle.addEventListener('change', () => {
+                const isEnabled = landscapeModeToggle.checked;
+                applyLandscapeMode(isEnabled);
+                if (isEnabled) {
+                    showZoomOverlay();
+                }
+            });
+            const savedLandscapeMode = localStorage.getItem('landscapeMode') === 'true';
+            if (savedLandscapeMode) { applyLandscapeMode(true); }
+
+            // --- Large Text Logic ---
+            const applyLargeText = (isLarge) => {
+                bodyEl.classList.toggle('large-text', isLarge);
+                localStorage.setItem('largeText', isLarge.toString());
+                largeTextToggle.checked = isLarge;
+            };
+            largeTextToggle.addEventListener('change', () => applyLargeText(largeTextToggle.checked));
+            const savedLargeText = localStorage.getItem('largeText') === 'true';
+            if (savedLargeText) { applyLargeText(true); }
+
+            // --- High Contrast Logic ---
+            const applyHighContrast = (isHigh) => {
+                bodyEl.classList.toggle('high-contrast', isHigh);
+                localStorage.setItem('highContrast', isHigh.toString());
+                highContrastToggle.checked = isHigh;
+            };
+            highContrastToggle.addEventListener('change', () => applyHighContrast(highContrastToggle.checked));
+            const savedHighContrast = localStorage.getItem('highContrast') === 'true';
+            if (savedHighContrast) { applyHighContrast(true); }
+
+            // --- Full Screen Radar Logic ---
+            fullScreenRadarToggle.addEventListener('change', () => {
+                if (fullScreenRadarToggle.checked) {
+                    if (radarContainer.requestFullscreen) {
+                        radarContainer.requestFullscreen();
+                    } else if (radarContainer.mozRequestFullScreen) {
+                        radarContainer.mozRequestFullScreen();
+                    } else if (radarContainer.webkitRequestFullscreen) {
+                        radarContainer.webkitRequestFullscreen();
+                    } else if (radarContainer.msRequestFullscreen) {
+                        radarContainer.msRequestFullscreen();
+                    }
+                } else {
+                    if (document.exitFullscreen) {
+                        document.exitFullscreen();
+                    } else if (document.mozCancelFullScreen) {
+                        document.mozCancelFullScreen();
+                    } else if (document.webkitExitFullscreen) {
+                        document.webkitExitFullscreen();
+                    } else if (document.msExitFullscreen) {
+                        document.msExitFullscreen();
+                    }
+                }
+            });
+
+            // Listen for fullscreen changes to sync toggle
+            document.addEventListener('fullscreenchange', () => {
+                fullScreenRadarToggle.checked = !!document.fullscreenElement;
+            });
+            document.addEventListener('mozfullscreenchange', () => {
+                fullScreenRadarToggle.checked = !!document.mozFullScreenElement;
+            });
+            document.addEventListener('webkitfullscreenchange', () => {
+                fullScreenRadarToggle.checked = !!document.webkitFullscreenElement;
+            });
+            document.addEventListener('msfullscreenchange', () => {
+                fullScreenRadarToggle.checked = !!document.msFullscreenElement;
+            });
+
+            // --- DRAGGABLE WIDGET LOGIC ---
+            let isDragging = false, offsetX, offsetY;
+            const dragStart = (e) => {
+                wasDragged = false; isDragging = true;
+                const rect = accessibilityWidget.getBoundingClientRect();
+                accessibilityWidget.style.right = 'auto'; accessibilityWidget.style.bottom = 'auto';
+                accessibilityWidget.style.left = `${rect.left}px`; accessibilityWidget.style.top = `${rect.top}px`;
+                const clientX = e.type === 'touchstart' ? e.touches[0].clientX : e.clientX;
+                const clientY = e.type === 'touchstart' ? e.touches[0].clientY : e.clientY;
+                offsetX = clientX - rect.left; offsetY = clientY - rect.top;
+                document.addEventListener('mousemove', dragMove); document.addEventListener('mouseup', dragEnd);
+                document.addEventListener('touchmove', dragMove, { passive: false }); document.addEventListener('touchend', dragEnd);
+            };
+            const dragMove = (e) => {
+                if (!isDragging) return;
+                wasDragged = true;
+                if (e.type === 'touchmove') e.preventDefault();
+                const clientX = e.type === 'touchmove' ? e.touches[0].clientX : e.clientX;
+                const clientY = e.type === 'touchmove' ? e.touches[0].clientY : e.clientY;
+                let newLeft = clientX - offsetX; let newTop = clientY - offsetY;
+                const widgetWidth = accessibilityWidget.offsetWidth; const widgetHeight = accessibilityWidget.offsetHeight;
+                const winWidth = window.innerWidth; const winHeight = window.innerHeight;
+                if (newLeft < 0) newLeft = 0; if (newTop < 0) newTop = 0;
+                if (newLeft + widgetWidth > winWidth) newLeft = winWidth - widgetWidth;
+                if (newTop + widgetHeight > winHeight) newTop = winHeight - widgetHeight;
+                accessibilityWidget.style.left = `${newLeft}px`; accessibilityWidget.style.top = `${newTop}px`;
+            };
+            const dragEnd = () => {
+                isDragging = false;
+                document.removeEventListener('mousemove', dragMove); document.removeEventListener('mouseup', dragEnd);
+                document.removeEventListener('touchmove', dragMove); document.removeEventListener('touchend', dragEnd);
+            };
+            accessibilityButton.addEventListener('mousedown', dragStart);
+            accessibilityButton.addEventListener('touchstart', dragStart, { passive: false });
+            const resetWidgetPosition = () => {
+                accessibilityWidget.style.left = ''; accessibilityWidget.style.top = '';
+                accessibilityWidget.style.right = '20px'; accessibilityWidget.style.bottom = '20px';
+            };
+            window.addEventListener('resize', resetWidgetPosition);
+
+            // Modal logic
+            const howToBtn = document.getElementById('how-to-use-btn');
+            const additionalBtn = document.getElementById('additional-links-btn');
+            const howToModal = document.getElementById('how-to-modal');
+            const additionalModal = document.getElementById('additional-links-modal');
+            const closeSpans = document.querySelectorAll('.close');
+
+            howToBtn.addEventListener('click', () => {
+                howToModal.style.display = 'block';
+            });
+
+            additionalBtn.addEventListener('click', () => {
+                additionalModal.style.display = 'block';
+            });
+
+            closeSpans.forEach(span => {
+                span.addEventListener('click', () => {
+                    howToModal.style.display = 'none';
+                    additionalModal.style.display = 'none';
+                });
+            });
+
+            window.addEventListener('click', (event) => {
+                if (event.target === howToModal) {
+                    howToModal.style.display = 'none';
+                }
+                if (event.target === additionalModal) {
+                    additionalModal.style.display = 'none';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
